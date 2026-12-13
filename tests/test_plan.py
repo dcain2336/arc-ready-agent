@@ -23,7 +23,43 @@ def test_run_end_to_end_offline():
     assert "<html>" in result["html"]
 
 
+
+
+def test_severe_tornado_adds_shelter_steps():
+    alerts = [{"event": "Tornado Warning", "severity": "Severe"}]
+    plan = build_plan("28547", {"adults": 2}, alerts)
+    assert len(plan["alert_actions"]) == 1
+    steps = " ".join(plan["alert_actions"][0]["actions"]).lower()
+    assert "lowest floor" in steps and "interior room" in steps
+
+
+def test_minor_alert_adds_no_actions():
+    alerts = [{"event": "Tornado Warning", "severity": "Minor"}]
+    plan = build_plan("28547", {"adults": 2}, alerts)
+    assert plan["alert_actions"] == []
+
+
+def test_unknown_zip_raises():
+    try:
+        run("99999", {"adults": 1}, use_live_data=False)
+    except ValueError as exc:
+        assert "99999" in str(exc) and "28547" in str(exc)
+    else:
+        raise AssertionError("unknown ZIP must raise ValueError")
+
+
+def test_zip_table_has_20_entries():
+    from ready_agent.monitor import ZIP_LATLON
+    assert len(ZIP_LATLON) == 20
+    lat, lon = ZIP_LATLON["96801"]
+    assert 21.0 < lat < 21.6 and -158.1 < lon < -157.6  # Honolulu, not mid-Pacific
+
+
 if __name__ == "__main__":
     test_plan_offline()
     test_run_end_to_end_offline()
+    test_severe_tornado_adds_shelter_steps()
+    test_minor_alert_adds_no_actions()
+    test_unknown_zip_raises()
+    test_zip_table_has_20_entries()
     print("all smoke tests passed")

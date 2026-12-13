@@ -26,6 +26,54 @@ EVAC_CHECKLIST = [
     "Tell an out-of-town contact your plan",
 ]
 
+# Alert-specific actions, added only for Severe/Extreme alerts.
+# Wording follows NWS/Ready.gov public guidance for each event type.
+ALERT_ACTIONS = {
+    "Tornado Warning": [
+        "Go to the lowest floor, smallest interior room, away from windows",
+        "Cover your head and neck; wear sturdy shoes",
+        "Do not shelter in a vehicle or under a highway overpass",
+    ],
+    "Flash Flood Warning": [
+        "Move valuables and electronics to the highest floor now",
+        "Never drive or walk through flooded roads — turn around",
+        "Be ready to move to higher ground if water rises",
+    ],
+    "Flood Warning": [
+        "Move valuables and electronics to the highest floor now",
+        "Never drive or walk through flooded roads — turn around",
+        "Be ready to move to higher ground if water rises",
+    ],
+    "Hurricane Warning": [
+        "Finish boarding windows and securing outdoor items today",
+        "Know your evacuation zone and leave early if ordered — roads flood first",
+        "Fill bathtubs and containers with water before the storm",
+    ],
+    "Extreme Heat Warning": [
+        "Know your nearest cooling center and its hours",
+        "Add extra water to the kit; check on elders and neighbors twice a day",
+        "Never leave children or pets in a parked car",
+    ],
+    "Winter Storm Warning": [
+        "Let faucets drip and open cabinet doors to protect pipes",
+        "Plan to stay off the roads; keep heat source and blankets ready",
+        "Charge devices now in case power fails",
+    ],
+}
+
+ACTION_SEVERITIES = {"Severe", "Extreme"}
+
+
+def alert_actions_for(alerts: list[dict]) -> list[dict]:
+    """Return [{event, severity, actions}] for Severe/Extreme alerts we cover."""
+    out = []
+    for a in alerts:
+        event = a.get("event")
+        if event in ALERT_ACTIONS and a.get("severity") in ACTION_SEVERITIES:
+            out.append({"event": event, "severity": a["severity"],
+                        "actions": list(ALERT_ACTIONS[event])})
+    return out
+
 
 def build_plan(zip_code: str, household: dict, alerts: list[dict]) -> dict:
     """household: {adults, children, pets, elders, medical_notes?}"""
@@ -55,6 +103,7 @@ def build_plan(zip_code: str, household: dict, alerts: list[dict]) -> dict:
         "kit_72h": kit,
         "evacuation_checklist": EVAC_CHECKLIST,
         "notes": notes,
+        "alert_actions": alert_actions_for(alerts),
         "sources": [
             "NWS Alerts API (alerts.weather.gov) — live feed",
             "Ready.gov 72-hour kit guidance — baseline checklist",
